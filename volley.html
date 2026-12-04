@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volley : placements en réception</title>
+<style>
+:root{--bg:#f4f6fa;--fg:#1b2133;--card:#fff;--mut:#5a6479;--court:#f2c14e;--ln:rgba(255,255,255,.85);--net:#2b2f3a;--ok:#15803d;--bad:#dc2626;--ac:#1d4ed8;--acf:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141d;--fg:#eceff6;--card:#1a2030;--mut:#9ba5bb;--court:#c9962b;--ln:rgba(255,255,255,.6);--net:#e8e8e8;--ok:#4ade80;--bad:#f87171;--ac:#60a5fa;--acf:#0b1220}}
+:root[data-theme="dark"]{--bg:#10141d;--fg:#eceff6;--card:#1a2030;--mut:#9ba5bb;--court:#c9962b;--ln:rgba(255,255,255,.6);--net:#e8e8e8;--ok:#4ade80;--bad:#f87171;--ac:#60a5fa;--acf:#0b1220}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#app{max-width:460px;margin:0 auto;padding:14px 14px 28px}
+h1{font-size:1.25rem;margin:0 0 10px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+button{font:inherit;border:2px solid var(--ac);background:transparent;color:var(--ac);border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer}
+button.on{background:var(--ac);color:var(--acf)}
+button:disabled{opacity:.4}
+.row.tabs button{flex:1}
+#rots button,#steps button{flex:1;padding:8px 0}
+#info{background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:.95rem;line-height:1.4;min-height:64px}
+#info b{display:block;font-size:1.05rem;margin-bottom:2px}
+#info small{color:var(--mut)}
+#stage{position:relative;width:100%;aspect-ratio:1/1.2;touch-action:none}
+#court{position:absolute;left:0;top:0;width:100%;height:83.333%;background:var(--court);border:4px solid #6b86a8;border-top:0;border-radius:0 0 6px 6px}
+#court .net{position:absolute;left:-8px;right:-8px;top:0;height:6px;background:var(--net);border-radius:3px}
+#court .att{position:absolute;left:0;right:0;top:33.33%;border-top:2px solid var(--ln)}
+.z{position:absolute;transform:translate(-50%,-50%);font-size:2.6rem;font-weight:800;color:#fff;opacity:0;pointer-events:none}
+.zs .z{opacity:.4}
+.tk{position:absolute;width:13.5%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.95rem;border:3px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.35);transition:left .45s,top .45s;touch-action:none;cursor:grab}
+.tk.drag{transition:none;z-index:5;transform:translate(-50%,-50%) scale(1.15)}
+.tk{flex-direction:column;line-height:1.05}.tk small{font-size:.52rem;font-weight:700}.tk.pb{border-color:#facc15;box-shadow:0 0 0 3px #facc15}
+.tk.ok{border-color:var(--ok);box-shadow:0 0 0 3px var(--ok)}
+.tk.bad{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad)}
+.tk.ghost{background:transparent!important;border:3px dashed;color:inherit;box-shadow:none;opacity:.9;pointer-events:none}
+#trayBg{position:absolute;left:0;right:0;top:86%;bottom:0;border:2px dashed var(--mut);border-radius:12px;opacity:.5}
+#leg{font-size:.8rem;color:var(--mut);margin:6px 0 10px;line-height:1.5}
+#ctl{display:flex;gap:8px}
+#ctl button{flex:1}
+#go{background:var(--ac);color:var(--acf)}
+@media (prefers-reduced-motion:reduce){.tk{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<h1>🏐 Placements en réception</h1>
+<div class="row tabs"><button id="tL" class="on">Apprendre</button><button id="tP">Jouer</button></div>
+<div class="row" id="rots"></div>
+<div class="row" id="steps"></div>
+<div id="info"></div>
+<div id="stage">
+<div id="court"><div class="net"></div><div class="att"></div>
+<span class="z" style="left:17%;top:17%">4</span><span class="z" style="left:50%;top:17%">3</span><span class="z" style="left:83%;top:17%">2</span>
+<span class="z" style="left:17%;top:67%">5</span><span class="z" style="left:50%;top:67%">6</span><span class="z" style="left:83%;top:67%">1</span>
+</div>
+<div id="trayBg"></div>
+<svg id="ar" viewBox="0 0 100 120" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></svg>
+</div>
+<div id="leg"><b>P</b> passeuse · <b>PO</b> pointue · <b>C</b> centrale · <b>R4</b> réceptionneuse-attaquante : <b>AV</b> = celle de la ligne avant (rouge), <b>AR</b> = celle de la ligne arrière (rose) · <b>LB</b> libéro. Passeuse entourée de jaune = ligne arrière. Le filet est en haut.</div>
+<div id="ctl"><button id="zt">Afficher les zones</button><button id="go" style="display:none">Valider</button></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),st=$('#stage'),court=$('#court'),info=$('#info'),go=$('#go');
+const T=['P','PO','C','R4','R4','LB'],CL=['#7c3aed','#ea580c','#0d9488','#dc2626','#be185d','#2563eb'],SUB=[null,null,null,'AV','AR',null],BACK={1:1,6:1,5:1},TOL=.17;
+const lab=(r,s)=>'<span>'+r+'</span>'+(s?'<small>'+s+'</small>':'');
+const R={
+1:[['P',.9,.88],['PO',.15,.35],['C',.52,.35],['4',.73,.72],['4',.2,.78],['LB',.52,.8]],
+6:[['P',.6,.25],['PO',.75,.12],['C',.85,.36],['4',.14,.78],['4',.83,.82],['LB',.5,.82]],
+5:[['P',.39,.45],['PO',.7,.4],['C',.12,.36],['4',.26,.8],['4',.5,.8],['LB',.82,.88]],
+4:[['P',.12,.1],['PO',.88,.94],['C',.17,.34],['4',.49,.72],['4',.22,.71],['LB',.78,.75]],
+3:[['P',.66,.1],['PO',.66,.94],['C',.77,.35],['4',.13,.71],['4',.72,.73],['LB',.47,.75]],
+2:[['P',.7,.1],['PO',.37,.94],['C',.08,.36],['4',.2,.72],['4',.51,.72],['LB',.82,.75]]};
+const TX={1:"Passeuse en 1 (arrière), pointue en 4, centrale en 3, libéro en 6. R4 avant en 2, R4 arrière en 5.",
+6:"Passeuse en 6 (arrière), pointue en 3, centrale en 2, libéro en 5. R4 avant en 4, R4 arrière en 1.",
+5:"Passeuse en 5 (arrière), pointue en 2, centrale en 4, libéro en 1. R4 avant en 3, R4 arrière en 6.",
+4:"Passeuse en 4 (avant), pointue en 1, centrale en 3, libéro en 6. R4 avant en 2, R4 arrière en 5.",
+3:"Passeuse en 3 (avant), pointue en 6, centrale en 2, libéro en 5. R4 avant en 4, R4 arrière en 1.",
+2:"Passeuse en 2 (avant), pointue en 5, centrale en 4, libéro en 1. R4 avant en 3, R4 arrière en 6."};
+let mode='learn',rot=1,order=[],rnd=0,score=0,locked=true,checked=false,drag=null,ghosts=[];
+const toks=T.map((r,i)=>{const el=document.createElement('div');el.className='tk';el.innerHTML=lab(r,SUB[i]);el.style.background=CL[i];el.dataset.i=i;st.appendChild(el);return{r,el,x:0,y:0}});
+const put=(t,x,y)=>{t.x=x;t.y=y;t.el.style.left=x*100+'%';t.el.style.top=y/1.2*100+'%'};
+const slot=i=>[(i+.5)/6,1.1];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function tray(){toks.forEach((t,i)=>{put(t,...slot(i));t.el.classList.remove('ok','bad')})}
+function setP(r){const b=BACK[r];toks[0].el.innerHTML=lab('P',b?'AR':'AV');toks[0].el.classList.toggle('pb',!!b)}
+function clearG(){ghosts.forEach(g=>g.remove());ghosts=[]}
+const rb=$('#rots');
+for(let i=1;i<=6;i++){const b=document.createElement('button');b.textContent='P'+i;b.onclick=()=>learn(i);rb.appendChild(b)}
+const ZON={1:[1,4,3,2,5,6],6:[6,3,2,4,1,5],5:[5,2,4,3,6,1],4:[4,1,3,2,5,6],3:[3,6,2,4,1,5],2:[2,5,4,3,6,1]};
+const ZP={1:[.83,.7],2:[.83,.2],3:[.5,.2],4:[.17,.2],5:[.17,.7],6:[.5,.7]};
+const ar=$('#ar'),stp=$('#steps');let lstep=0;
+['1. Départ','2. Réception'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>showL(i?2:0);stp.appendChild(b)});
+function showL(s){lstep=s;clearG();ar.innerHTML='';[...stp.children].forEach((b,i)=>b.classList.toggle('on',i==(s?1:0)));
+const r=rot;let h='';
+toks.forEach((t,i)=>{t.el.classList.remove('ok','bad');const z=ZP[ZON[r][i]],f=R[r][i];
+put(t,...(s<2?z:[f[1],f[2]]));if(s==0)return;
+const x1=z[0]*100,y1=z[1]*100,x2=f[1]*100,y2=f[2]*100,L=Math.hypot(x2-x1,y2-y1);
+const g=document.createElement('div');g.className='tk ghost';
+g.innerHTML=s==1?lab(t.r,i==0?(BACK[r]?'AR':'AV'):SUB[i]):lab('z'+ZON[r][i],null);
+g.style.color=g.style.borderColor=CL[i];g.style.left=(s==1?x2:x1)+'%';g.style.top=(s==1?y2:y1)/1.2+'%';st.appendChild(g);ghosts.push(g);
+if(L<16)return;
+const ux=(x2-x1)/L,uy=(y2-y1)/L,ax=x1+ux*7.5,ay=y1+uy*7.5,tx=x2-ux*7.5,ty=y2-uy*7.5,bx=tx-ux*3.6,by=ty-uy*3.6,px=-uy*2.3,py=ux*2.3;
+h+='<g opacity="'+.9+'" fill="'+CL[i]+'" stroke="'+CL[i]+'"><line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" stroke-width="1.5" stroke-linecap="round"/><polygon stroke="none" points="'+tx+','+ty+' '+(bx+px)+','+(by+py)+' '+(bx-px)+','+(by-py)+'"/></g>'});
+ar.innerHTML=h;setP(r);
+const tt=['<b>Départ : passeuse en poste '+r+'</b>Chaque joueuse est dans sa zone (1 à 6) au moment du service.','<b>Flèches</b>Chaque flèche va de la zone de départ à la place en réception (cercle en pointillés).','<b>Réception</b>'+TX[r]+'<br><small>Les flèches montrent le déplacement depuis la zone de départ (en pointillés).</small>'];
+info.innerHTML=tt[s]}
+function learn(r){mode='learn';rot=r;locked=true;clearG();
+[...rb.children].forEach((b,i)=>b.classList.toggle('on',i+1==r));
+showL(0)}
+function setMode(m){$('#tL').classList.toggle('on',m=='learn');$('#tP').classList.toggle('on',m=='play');
+rb.style.display=stp.style.display=m=='learn'?'flex':'none';if(m=='play')ar.innerHTML='';go.style.display=m=='play'?'block':'none';
+court.classList.toggle('zs',m=='learn');$('#zt').textContent=m=='learn'?'Masquer les zones':'Afficher les zones'}
+function start(){mode='play';setMode('play');order=[1,2,3,4,5,6].sort(()=>Math.random()-.5);rnd=0;score=0;round()}
+function round(){clearG();tray();setP(order[rnd]);locked=false;checked=false;
+info.innerHTML='<b>Manche '+(rnd+1)+'/6 : passeuse en poste '+order[rnd]+'</b>Glisse les 6 joueuses sur le terrain.<br><small>Score : '+score+'</small>';
+go.textContent='Valider';upd()}
+function upd(){go.disabled=!checked&&!toks.every(t=>t.y<=1)}
+function check(){const sol=R[order[rnd]],d=(t,s)=>Math.hypot(t.x-s[1],t.y-s[2]),tg=[0,1,2,3,4,5];
+let n=0;toks.forEach((t,i)=>{const s=sol[tg[i]],ok=d(t,s)<=TOL;if(ok)n++;t.el.classList.add(ok?'ok':'bad');
+if(!ok){const g=document.createElement('div');g.className='tk ghost';g.innerHTML=lab(t.r,i==0?(BACK[order[rnd]]?'AR':'AV'):SUB[i]);g.style.color=g.style.borderColor=CL[i];g.style.left=s[1]*100+'%';g.style.top=s[2]/1.2*100+'%';st.appendChild(g);ghosts.push(g)}});
+score+=n;locked=true;checked=true;
+const m=n==6?'Parfait ! 🎉':n>=4?'Presque !':'À retravailler';
+info.innerHTML='<b>'+m+' '+n+'/6 bien placées</b>'+(n<6?'Les cercles en pointillés montrent la bonne place.':'Toutes les joueuses sont au bon endroit.')+'<br><small>Score : '+score+'/'+(rnd+1)*6+'</small>';
+go.textContent=rnd<5?'Manche suivante':'Voir mon score';go.disabled=false}
+go.onclick=()=>{if(!checked){check();return}
+if(rnd<5){rnd++;round()}else if(rnd==5){rnd++;clearG();tray();locked=true;
+info.innerHTML='<b>Score final : '+score+'/36 '+(score>=34?'🏆':score>=26?'👏':'💪')+'</b>'+(score>=34?'Tu connais tes rotations !':'Repasse par « Apprendre » puis rejoue.');go.textContent='Rejouer'}
+else start()};
+$('#tL').onclick=()=>{setMode('learn');learn(rot)};$('#tP').onclick=start;
+$('#zt').onclick=()=>{court.classList.toggle('zs');$('#zt').textContent=court.classList.contains('zs')?'Masquer les zones':'Afficher les zones'};
+st.addEventListener('pointerdown',e=>{const el=e.target.closest('.tk');if(!el||locked||el.classList.contains('ghost'))return;
+drag=toks[el.dataset.i];el.setPointerCapture(e.pointerId);el.classList.add('drag');e.preventDefault()});
+st.addEventListener('pointermove',e=>{if(!drag)return;const b=st.getBoundingClientRect();
+put(drag,clamp((e.clientX-b.left)/b.width,.05,.95),clamp((e.clientY-b.top)/b.width,.05,1.15))});
+const end=()=>{if(!drag)return;drag.el.classList.remove('drag');if(drag.y>1)put(drag,...slot(toks.indexOf(drag)));drag=null;upd()};
+st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
+setMode('learn');learn(1);
+</script>
+</body>
+</html>
