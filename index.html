@@ -128,7 +128,7 @@ go.onclick=()=>{if(!checked){check();return}
 if(rnd<5){rnd++;round()}else if(rnd==5){rnd++;clearG();tray();locked=true;
 info.innerHTML='<b>Score final : '+score+'/36 '+(score>=34?'🏆':score>=26?'👏':'💪')+'</b>'+(score>=34?'Tu connais tes rotations !':'Repasse par « Apprendre » puis rejoue.');go.textContent='Rejouer'}
 else start()};
-$('#tL').onclick=()=>learn(rot);$('#tP').onclick=start;
+$('#tL').onclick=()=>{setMode('learn');learn(rot)};$('#tP').onclick=start;
 $('#zt').onclick=()=>{court.classList.toggle('zs');$('#zt').textContent=court.classList.contains('zs')?'Masquer les zones':'Afficher les zones'};
 st.addEventListener('pointerdown',e=>{const el=e.target.closest('.tk');if(!el||locked||el.classList.contains('ghost'))return;
 drag=toks[el.dataset.i];el.setPointerCapture(e.pointerId);el.classList.add('drag');e.preventDefault()});
